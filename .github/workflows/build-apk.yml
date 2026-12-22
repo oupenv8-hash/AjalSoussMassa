@@ -18,9 +18,11 @@ jobs:
           ls -R | head -50
       - name: Build APK
         run: |
-          DIR=$(dirname $(find . -name settings.gradle | head -1))
+          DIR=$(dirname $(find . \( -name settings.gradle -o -name settings.gradle.kts \) | head -1))
           echo "Project dir: $DIR"
           cd "$DIR"
+          find . -name "build.gradle*" -exec sed -i 's/VERSION_1_8/VERSION_17/g; s/VERSION_11/VERSION_17/g; s/JVM_1_8/JVM_17/g; s/JVM_11/JVM_17/g; s/jvmTarget = "1.8"/jvmTarget = "17"/g; s/jvmTarget = "11"/jvmTarget = "17"/g' {} +
+          grep -R "VERSION_\|jvmTarget" --include="build.gradle*" . || true
           gradle assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
