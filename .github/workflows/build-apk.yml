@@ -21,8 +21,33 @@ jobs:
           DIR=$(dirname $(find . \( -name settings.gradle -o -name settings.gradle.kts \) | head -1))
           echo "Project dir: $DIR"
           cd "$DIR"
-          find . -name "build.gradle*" -exec sed -i 's/VERSION_1_8/VERSION_17/g; s/VERSION_11/VERSION_17/g; s/JVM_1_8/JVM_17/g; s/JVM_11/JVM_17/g; s/jvmTarget = "1.8"/jvmTarget = "17"/g; s/jvmTarget = "11"/jvmTarget = "17"/g' {} +
-          grep -R "VERSION_\|jvmTarget" --include="build.gradle*" . || true
+          ls -la app/
+          if [ -f app/build.gradle.kts ]; then
+            cat >> app/build.gradle.kts <<'EOF'
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+          }
+          tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+              compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+          }
+          EOF
+          elif [ -f app/build.gradle ]; then
+            cat >> app/build.gradle <<'EOF'
+          android {
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+              compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+          }
+          EOF
+          fi
+          cat app/build.gradle* | tail -n 30
           set -o pipefail
           gradle assembleDebug 2>&1 | tee /tmp/build.log || (echo "=== ERROR SUMMARY ==="; grep -A 10 -i "FAILURE:\|What went wrong\|^e: " /tmp/build.log | head -n 100; exit 1)
       - uses: actions/upload-artifact@v4
